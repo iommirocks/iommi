@@ -1,10 +1,34 @@
 Changelog
 ---------
 
-Unreleased
-~~~~~~~~~~
+7.38.0 (2026-11-28)
+~~~~~~~~~~~~~~~~~~~
+
+* New CSS framework added: `patternfly6`
+
+* `Filter.related` is now multi select by default. Pass `field__is_list=False` to get a single select. The `multi_select` argument of `Field.related` and `Filter.related` still works, but `is_list` (`field__is_list` for a filter) is the way to set it now.
 
 * Always append ``pk`` to queryset ordering so table pagination stays stable when the model or queryset is ordered on a non-unique column (#634)
+
+* `Asset.css` with inline text now renders a `<style>` tag instead of a `<link>` (#755)
+
+* `main_menu.path` accepts Django class based views
+
+* Profiler: shows time spent waiting (sleep, database, network, locks), and the flame graph legend shows the time per category. The flame graph is the default output, and the outputs link to each other at the top.
+
+* Paginators: Bootstrap, Foundation, Bulma, Semantic UI and daisyUI paginators now translate their labels and page with ajax. Bootstrap and Foundation no longer render a duplicate `aria-label`. Bulma and Semantic UI no longer render the paginator attrs twice, and daisyUI now renders them, so filtering resets the page.
+
+* Fixed: a callable `active_link__tag` on the paginator was not evaluated
+
+* Fixed: Semantic UI checkboxes rendered as radio buttons, and daisyUI checkboxes rendered as selects
+
+* Fixed: US Web Design System styled the label of a checkboxes field instead of each checkbox
+
+* Fixed: daisyUI boolean fields had no gap between the checkbox and the label, and the debug menu was a white full width navbar instead of a small box in the corner
+
+* Fixed: the error from a failed delete in a form was glued to "Cannot delete <name>" without a separator
+
+* Fixed: the advanced query used `django.utils.timezone.utc` for aware datetimes, which is gone in newer Django versions
 
 
 7.37.0 (2026-11-14)
