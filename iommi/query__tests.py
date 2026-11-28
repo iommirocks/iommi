@@ -1,6 +1,7 @@
 from collections import defaultdict
 from datetime import (
     date,
+    datetime,
     time,
 )
 
@@ -1262,3 +1263,124 @@ def test_filter_is_list_on_choice():
     ).bind(request=req('get', foo=['a', 'b']))
     assert query.form.fields.foo.value == ['a', 'b']
     assert query.get_query_string() == '(foo="a" OR foo="b")'
+
+
+def test_value_to_str_for_query_aware_datetime_is_made_naive_in_utc():
+    aware = datetime.fromisoformat('2020-01-02T05:04:05+02:00')
+    assert value_to_str_for_query(None, aware) == '"2020-01-02 03:04:05"'
+
+
+@pytest.mark.parametrize(
+    'query_string, expected',
+    [
+        ('foo_name=', '"foo_name" is not a unary filter, you must use it like "foo_name=something"'),
+        ('(foo_name=1', 'Invalid syntax for query'),
+        ('foo_name=1 and', 'Invalid syntax for query'),
+        ('foo_name=1 )', 'Invalid syntax for query'),
+        ('()', 'Invalid syntax for query'),
+        # identifiers start with a letter
+        ('_foo_name=1', 'Invalid syntax for query'),
+    ],
+)
+def test_invalid_syntax_variants(MyTestQuery, query_string, expected):  # noqa: N803
+    query = MyTestQuery().bind(request=None)
+    with pytest.raises(QueryException) as e:
+        query.parse_query_string(query_string)
+
+    assert str(e.value) == expected
+
+
+def test_parse_query_string_details(MyTestQuery):  # noqa: N803
+    query = MyTestQuery().bind(request=None)
+    # A quoted value is a string, even if it's the name of a filter
+    assert str(query.parse_query_string('foo_name="bar_name"')) == "(AND: ('foo__iexact', 'bar_name'))"
+    assert str(query.parse_query_string('foo_name=bar_name')) == "(AND: ('foo__iexact', <F: bar>))"
+    # and/or are case insensitive
+    assert str(query.parse_query_string('foo_name=1 AND bar_name=2 OR baz_name=3')) == (
+        "(OR: (AND: ('foo__iexact', '1'), ('bar__exact', '2')), ('baz__iexact', '3'))"
+    )
+    # Only the surrounding quotes are stripped from a free text search
+    assert str(query.parse_query_string('"Xavier"')) == (
+        "(OR: ('foo__icontains', 'Xavier'), ('bar__contains', 'Xavier'))"
+    )
+    assert query._lowercase_filters() is query._lowercase_filters()
+
+
+def test_get_query_string_exact(MyTestQuery):  # noqa: N803
+    query = MyTestQuery().bind(request=req('get', foo_name='a', bar_name='b', freetext_search='c'))
+    assert query.get_query_string() == 'foo_name="a" and bar_name="b" and (foo_name:"c" or bar_name:"c")'
+
+
+def test_unary_filter_values_and_unknown_unary_filter(MyTestQuery):  # noqa: N803
+    query = Query(
+        filters__u=Filter(unary=True, value_to_q=lambda value_string_or_f, **_: Q(x=value_string_or_f)),
+        filters__v=Filter(),
+    ).bind(request=None)
+    assert str(query.parse_query_string('u')) == "(AND: ('x', 'true'))"
+    assert str(query.parse_query_string('!u')) == "(AND: ('x', 'false'))"
+
+    with pytest.raises(QueryException) as e:
+        query.parse_query_string('nope')
+
+    assert str(e.value) == 'Unknown unary filter "nope", available filters: u, v'
+
+
+def test_pk_lookups():
+    query = Query(filters__x=Filter(attr=None)).bind(request=None)
+    assert str(query.parse_query_string('pk=abc')) == "(AND: ('pk', 'abc'))"
+    assert str(query.parse_query_string('x.pk=3')) == "(AND: ('pk', 3))"
+
+    with pytest.raises(QueryException) as e:
+        query.parse_query_string('pk>3')
+
+    assert str(e.value) == 'Only = is supported for primary key lookup'
+
+
+def test_errors_endpoint_global_errors_are_a_list(MyTestQuery):  # noqa: N803
+    from iommi.query import default_endpoint__errors
+
+    query = MyTestQuery().bind(request=req('get'))
+    query.form.add_error('nope')
+    assert default_endpoint__errors(query=query) == {'global': ['nope']}
+
+
+def test_query_form():
+    query = Query(
+        filters__foo=Filter(attr='bar', freetext=True, field__include=True, field__help_text='helpful'),
+        filters__callable_include=Filter(field__include=lambda query, **_: True),
+        form__fields__freetext_search__display_name='Find',
+    ).bind(request=req('get'))
+    form = query.form
+    assert form.attrs['method'] == 'get'
+    assert form.actions.submit.__html__() == (
+        '<button accesskey="s" data-iommi-filter-button="" name="-submit">Filter</button>'
+    )
+    assert form.fields.foo.attr == 'bar'
+    assert form.fields.callable_include.attr == 'callable_include'
+    assert form.fields.freetext_search.display_name == 'Find'
+    assert 'helpful' not in form.__html__()
+
+
+@pytest.mark.django_db
+def test_query_auto_include_and_model():
+    assert list(Query(auto__model=TFoo, auto__include=['a']).bind(request=None).filters.keys()) == ['a']
+    query = Query(auto__model=TFoo, auto__default_included=False, filters__b__include=True).bind(request=None)
+    assert list(query.filters.keys()) == ['b']
+
+    with pytest.raises(AssertionError) as e:
+        Query(auto__model=TFoo, model=TFoo).refine_done()
+
+    assert str(e.value) == (
+        "You can't use the auto feature and explicitly pass model. "
+        "Either pass auto__model, or we will set the model for you from auto__rows"
+    )
+
+
+def test_filter_model_is_evaluated_and_choice_requires_choices():
+    query = Query(filters__foo=Filter(model=lambda query, **_: TFoo)).bind(request=None)
+    assert query.filters.foo.model is TFoo
+
+    with pytest.raises(AssertionError) as e:
+        Filter.choice().refine_done()
+
+    assert str(e.value) == 'To use Filter.choice, you must pass the choices list'

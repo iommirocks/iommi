@@ -1,6 +1,9 @@
 import operator
 from collections.abc import Callable
-from datetime import datetime
+from datetime import (
+    UTC,
+    datetime,
+)
 from functools import reduce
 
 from django.conf import settings
@@ -146,7 +149,7 @@ def value_to_str_for_query(filter, v):
     if type(v) in (int, float):
         return str(v)
     if isinstance(v, datetime) and timezone.is_aware(v):
-        v = timezone.make_naive(v, timezone=timezone.utc)
+        v = timezone.make_naive(v, timezone=UTC)
     if isinstance(v, Model):
         model = type(v)
         search_field = filter.search_fields[-1]
