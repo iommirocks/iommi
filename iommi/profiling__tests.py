@@ -315,7 +315,10 @@ def test_profiler_sampling_html(sampling):
     assert 'escape</a>' in content
 
 
-def test_profiler_defaults_to_table_without_flame_data():
+def test_profiler_defaults_to_table_without_flame_data(monkeypatch):
+    # Force the cProfile fallback, which has no flame data, whatever this interpreter supports.
+    monkeypatch.setattr(SamplingProfiler, 'start', lambda self: False)
+    monkeypatch.setattr('iommi.profiling.yappi', None)
     content = middleware(staff_req('get', _iommi_prof='')).content.decode()
     assert '<a href="?_iommi_prof=flame">flamegraph</a> <b>table</b> <a href="?_iommi_prof=graph">graph</a>' in content
 
