@@ -433,3 +433,19 @@ def test_with_meta_warning():
     )
 
     assert p.extra.banana == 17
+
+
+def test_copy_of_a_refinable():
+    class MyRefinable(Refinable):
+        pass
+
+    original = MyRefinable()
+    original.foo = ['foo']
+
+    result = copy(original)
+    assert type(result) is MyRefinable
+    assert result is not original
+    assert result.foo is original.foo
+
+    result.bar = 'bar'
+    assert not hasattr(original, 'bar')

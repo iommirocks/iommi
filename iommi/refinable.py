@@ -177,6 +177,14 @@ class Refinable:
         # Prevent non-defined string conversion ending up in templates
         assert False
 
+    def __copy__(self):
+        # The same as the default copy.copy(), which goes through __reduce_ex__ and copyreg, but faster.
+        # Every RefinableObject that is created copies all its declared refinables.
+        cls = type(self)
+        result = cls.__new__(cls)
+        result.__dict__.update(self.__dict__)
+        return result
+
 
 # decorator
 def refinable(f):
