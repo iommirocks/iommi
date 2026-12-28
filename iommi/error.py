@@ -1,5 +1,19 @@
+from functools import cache
+
 from iommi.declarative.dispatch import dispatch
 from iommi.declarative.namespace import EMPTY
+
+
+@cache  # A class per render would never be freed: the caches that are keyed on the class keep it alive
+def errors_fragment_class():
+    from iommi import Fragment
+
+    # We want the style system to treat this fragment like it's Errors, and
+    # since it matches on the name of the class, inheritance here is enough
+    class Errors(Fragment):
+        pass
+
+    return Errors
 
 
 class Errors:
@@ -26,14 +40,9 @@ class Errors:
 
         from iommi import Fragment
 
-        # We want the style system to treat this fragment like it's Errors, and
-        # since it matches on the name of the class, inheritance here is enough
-        class Errors(Fragment):
-            pass
-
         # noinspection PyProtectedMember
         return (
-            Errors(
+            errors_fragment_class()(
                 _name='error',
                 tag='ul',
                 attrs=self.attrs,

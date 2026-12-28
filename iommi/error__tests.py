@@ -1,5 +1,6 @@
 from iommi import (
     Form,
+    Fragment,
     html,
 )
 from iommi._web_compat import Template
@@ -14,6 +15,15 @@ def test_errors_rendering():
     form.add_error('bar')
     assert form.errors
     assert form.errors.__html__() == '<ul foo="foo"><li>bar</li><li>foo</li></ul>'
+
+
+def test_errors_rendering_does_not_create_a_class_per_render():
+    form = Form().bind(request=req('get'))
+    form.add_error('foo')
+    form.errors.__html__()
+    fragment_classes = Fragment.__subclasses__()
+    form.errors.__html__()
+    assert Fragment.__subclasses__() == fragment_classes
 
 
 def test_errors_empty_rendering():
