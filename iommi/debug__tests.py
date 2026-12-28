@@ -10,6 +10,7 @@ from iommi.debug import (
     dunder_path__format,
     filename_and_line_num_from_part,
     get_instantiated_at_info,
+    iommi_debug_on,
     local_debug_url_builder,
     should_ignore_frame,
     source_url_from_part,
@@ -19,6 +20,35 @@ from iommi.endpoint import find_target
 from iommi.struct import Struct
 from tests import debug_tests_stuff
 from tests.helpers import req
+
+
+def test_iommi_debug_on_defaults_to_debug(settings):
+    assert not hasattr(settings, 'IOMMI_DEBUG')
+    assert iommi_debug_on() is False
+    settings.DEBUG = True
+    assert iommi_debug_on() is True
+    settings.DEBUG = False
+    assert iommi_debug_on() is False
+
+
+def test_iommi_debug_on_iommi_debug_wins_over_debug(settings):
+    settings.DEBUG = True
+    settings.IOMMI_DEBUG = False
+    assert iommi_debug_on() is False
+    settings.DEBUG = False
+    settings.IOMMI_DEBUG = True
+    assert iommi_debug_on() is True
+    settings.IOMMI_DEBUG = None
+    assert iommi_debug_on() is None
+
+
+def test_iommi_debug_on_before_the_settings_are_set_up(monkeypatch):
+    from django.conf import settings
+    from django.utils.functional import empty
+
+    monkeypatch.setattr(settings, '_wrapped', empty)
+    assert iommi_debug_on() is False
+    assert settings._wrapped is not empty
 
 
 def test_debug_tree_on_debug_false(settings):

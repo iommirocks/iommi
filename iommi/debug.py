@@ -9,6 +9,7 @@ from os.path import (
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.template.loader import get_template
+from django.utils.functional import empty
 from django.utils.safestring import mark_safe
 
 from iommi._web_compat import (
@@ -18,9 +19,18 @@ from iommi._web_compat import (
 from iommi.base import items
 from iommi.struct import Struct
 
+_NOT_SET = object()
+
 
 def iommi_debug_on():
-    return getattr(settings, 'IOMMI_DEBUG', settings.DEBUG)
+    # The same as getattr(settings, 'IOMMI_DEBUG', settings.DEBUG). That is slow when IOMMI_DEBUG is not set,
+    # because LazySettings then raises and catches an AttributeError, and this is called hundreds of times
+    # per request. Asking the settings object behind it doesn't raise.
+    wrapped = settings._wrapped
+    if wrapped is empty:
+        return getattr(settings, 'IOMMI_DEBUG', settings.DEBUG)
+    iommi_debug = getattr(wrapped, 'IOMMI_DEBUG', _NOT_SET)
+    return wrapped.DEBUG if iommi_debug is _NOT_SET else iommi_debug
 
 
 def dunder_path__format(row, **_):
