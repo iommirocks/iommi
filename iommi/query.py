@@ -1,4 +1,5 @@
 import operator
+import threading
 from collections.abc import Callable
 from datetime import (
     UTC,
@@ -89,6 +90,15 @@ from iommi.struct import Struct
 class QueryException(Exception):
     pass
 
+
+class _GrammarLocal(threading.local):
+    # The grammar is the same for all queries, and building it is slow, so each thread builds it once.
+    # Its parse actions find the query that is being parsed here.
+    grammar = None
+    query = None
+
+
+_grammar_local = _GrammarLocal()
 
 PRECEDENCE = {
     'and': 3,  # pragma: no mutate
@@ -920,11 +930,22 @@ class Query(Part, Tag):
         query_string = query_string.strip()
         if not query_string:
             return Q()
-        parser = self._create_grammar()
+        if _grammar_local.query is not None:
+            # This thread is in the middle of parsing another query, in a callback of one of its filters
+            parser = self._create_grammar(lambda: self)
+            previous_query = _grammar_local.query
+        else:
+            if _grammar_local.grammar is None:
+                _grammar_local.grammar = self._create_grammar(lambda: _grammar_local.query)
+            parser = _grammar_local.grammar
+            previous_query = None
+            _grammar_local.query = self
         try:
             tokens = parser.parse_string(query_string, parse_all=True)
         except ParseException:
             raise QueryException('Invalid syntax for query')
+        finally:
+            _grammar_local.query = previous_query
         return self._compile(tokens)
 
     def _compile(self, tokens) -> Q:
@@ -977,7 +998,8 @@ class Query(Part, Tag):
             result_q.append(stack.pop()[0])
         return result_q
 
-    def _create_grammar(self):
+    @staticmethod
+    def _create_grammar(get_query):
         """
         Pyparsing implementation of a where clause grammar based on http://pyparsing.wikispaces.com/file/view/simpleSQL.py
 
@@ -1011,12 +1033,12 @@ class Query(Part, Tag):
         # Define a where expression
         where_expression = Forward()
         binary_operator_statement = (identifier + binary_op + value_string).set_parse_action(
-            lambda token: self._binary_op_to_q(token)
+            lambda token: get_query()._binary_op_to_q(token)
         )
         unary_operator_statement = (identifier | (Char('!') + identifier)).set_parse_action(
-            lambda token: self._unary_op_to_q(token)
+            lambda token: get_query()._unary_op_to_q(token)
         )
-        free_text_statement = quotedString.copy().set_parse_action(lambda token: self._freetext_to_q(token))
+        free_text_statement = quotedString.copy().set_parse_action(lambda token: get_query()._freetext_to_q(token))
         operator_statement = binary_operator_statement | free_text_statement | unary_operator_statement
         where_condition = Group(operator_statement | ('(' + where_expression + ')'))
         where_expression << where_condition + ZeroOrMore((and_ | or_) + where_expression)

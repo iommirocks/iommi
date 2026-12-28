@@ -119,6 +119,57 @@ def test_empty_string(MyTestQuery):  # noqa: N803
     assert repr(query.parse_query_string('')) == repr(Q())
 
 
+def test_parse_query_string_shares_the_grammar_between_queries(monkeypatch):
+    from iommi import query as query_module
+
+    create_grammar = Query._create_grammar
+    calls = []
+
+    def counting_create_grammar(get_query):
+        calls.append(get_query)
+        return create_grammar(get_query)
+
+    monkeypatch.setattr(query_module._grammar_local, 'grammar', None)
+    monkeypatch.setattr(Query, '_create_grammar', staticmethod(counting_create_grammar))
+
+    class FooQuery(Query):
+        foo = Filter()
+
+    class BarQuery(Query):
+        bar = Filter()
+
+    foo_query = FooQuery().bind(request=None)
+    bar_query = BarQuery().bind(request=None)
+    assert repr(foo_query.parse_query_string('foo=1')) == repr(Q(foo__iexact='1'))
+    assert repr(bar_query.parse_query_string('bar=1 or bar=2')) == repr(Q(bar__iexact='1') | Q(bar__iexact='2'))
+    with pytest.raises(QueryException) as e:
+        foo_query.parse_query_string('!bar')
+    assert 'Unknown unary filter "bar"' in str(e.value)
+    with pytest.raises(QueryException) as e:
+        foo_query.parse_query_string('foo=1 and (')
+    assert str(e.value) == 'Invalid syntax for query'
+    assert repr(foo_query.parse_query_string('foo=2')) == repr(Q(foo__iexact='2'))
+
+    assert len(calls) == 1
+
+
+def test_parse_query_string_in_a_callback_of_another_query():
+    class InnerQuery(Query):
+        baz = Filter()
+
+    inner_query = InnerQuery().bind(request=None)
+
+    class OuterQuery(Query):
+        foo = Filter(
+            value_to_q=lambda value_string_or_f, **_: inner_query.parse_query_string(f'baz={value_string_or_f}')
+        )
+        bar = Filter()
+
+    outer_query = OuterQuery().bind(request=None)
+    assert repr(outer_query.parse_query_string('foo=1 and bar=2')) == repr(Q(baz__iexact='1') & Q(bar__iexact='2'))
+    assert repr(outer_query.parse_query_string('bar=3')) == repr(Q(bar__iexact='3'))
+
+
 def test_unknown_field(MyTestQuery):  # noqa: N803
     query = MyTestQuery().bind(request=None)
     with pytest.raises(QueryException) as e:
