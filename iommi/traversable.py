@@ -35,6 +35,7 @@ from iommi.refinable import (
 )
 from iommi.struct import Struct, merged
 from iommi.style import Style
+from iommi.thread_locals import get_current_request
 
 # Backward compatible definition
 EvaluatedRefinable = EvaluatedRefinable  # pragma: no mutate this is just marking the symbols as used
@@ -51,10 +52,9 @@ worst_offenders_candidates = set()
 def trace_worst_offenders(f):
     @functools.wraps(f)
     def trace_worst_offenders_inner(*args, **kwargs):
-        from iommi.thread_locals import get_current_request
-
         request = get_current_request()
-        if request is not None:
+        # Checking for the key first, because QueryDict.get() raises and catches two exceptions when it's missing
+        if request is not None and '_iommi_func_worst_offender' in request.GET:
             under_trace = request.GET.get('_iommi_func_worst_offender')
             if under_trace == f.__name__:
                 import sys

@@ -748,6 +748,44 @@ def test_trace_worst_offenders_registers_candidate():
     traversable.worst_offenders_candidates.discard('my_traced_function_for_test')
 
 
+@pytest.fixture
+def current_request():
+    from iommi.thread_locals import set_current_request
+
+    def set_request(request):
+        set_current_request(request)
+        return request
+
+    yield set_request
+    set_current_request(None)
+
+
+def test_trace_worst_offenders_counts_the_callers_of_the_traced_function(current_request):
+    from iommi.traversable import trace_worst_offenders
+
+    @trace_worst_offenders
+    def my_traced_function_for_test(x):
+        return x + 1
+
+    try:
+        request = current_request(req('get', _iommi_func_worst_offender='my_traced_function_for_test'))
+        assert my_traced_function_for_test(1) == 2
+        assert my_traced_function_for_test(2) == 3
+        assert list(request._iommi_func_worst_offender.values()) == [2]
+
+        request = current_request(req('get', _iommi_func_worst_offender='another_function'))
+        assert my_traced_function_for_test(1) == 2
+        assert not hasattr(request, '_iommi_func_worst_offender')
+
+        request = current_request(req('get'))
+        assert my_traced_function_for_test(1) == 2
+        assert not hasattr(request, '_iommi_func_worst_offender')
+    finally:
+        from iommi import traversable
+
+        traversable.worst_offenders_candidates.discard('my_traced_function_for_test')
+
+
 def test_bind_of_unrefined_child_gets_style_from_parent():
     from iommi.style_test_base import test
 
