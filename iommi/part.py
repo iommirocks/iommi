@@ -34,6 +34,7 @@ from iommi.endpoint import (
     InvalidEndpointPathException,
     perform_ajax_dispatch,
     perform_post_dispatch,
+    post_dispatch_commands,
 )
 from iommi.member import (
     bind_members,
@@ -144,10 +145,9 @@ class Part(Traversable):
             dispatch_commands = {}
 
         elif request.method == 'POST':
-            dispatch_prefix = '-'
             dispatcher = perform_post_dispatch
             dispatch_error = 'Invalid post path'
-            dispatch_commands = {key: value for key, value in items(req_data) if key.startswith(dispatch_prefix)}
+            dispatch_commands = post_dispatch_commands(req_data)
 
         else:  # pragma: no cover
             assert False  # This has already been checked in request_data()

@@ -2,7 +2,10 @@ from collections.abc import Callable
 
 from django.http import HttpResponseNotAllowed
 
-from iommi.base import keys
+from iommi.base import (
+    items,
+    keys,
+)
 from iommi.refinable import (
     EvaluatedRefinable,
     Refinable,
@@ -16,6 +19,8 @@ from iommi.traversable import (
 
 DISPATCH_PATH_SEPARATOR = '/'
 DISPATCH_PREFIX = DISPATCH_PATH_SEPARATOR
+POST_DISPATCH_PREFIX = '-'
+DEFAULT_ACTION_FIELD = '_iommi_default_action'
 
 
 class InvalidEndpointPathException(Exception):
@@ -121,6 +126,20 @@ def perform_ajax_dispatch(*, root, path, value):
         return HttpResponseNotAllowed(list(target.http_methods))
 
     return target.invoke_callback(func, root=root, value=value)
+
+
+def post_dispatch_commands(data):
+    """
+    The post dispatch commands in the request data. This is normally the name of the button that was pressed. If the form
+    was submitted without a button (`form.requestSubmit()` in javascript, used by some password managers), it's the default action
+    that the form was rendered with.
+    """
+    commands = {key: value for key, value in items(data) if key.startswith(POST_DISPATCH_PREFIX)}
+    if not commands:
+        default_action = data.get(DEFAULT_ACTION_FIELD, '')
+        if default_action.startswith(POST_DISPATCH_PREFIX):
+            return {default_action: ''}
+    return commands
 
 
 def perform_post_dispatch(*, root, path, value):

@@ -2161,6 +2161,7 @@ def test_file_rendering():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1>Create attachment model</h1>
                 <div class="file_field" data-iommi-extended-file-field="" data-iommi-extended-file-loading-icon="/static/images/iommi-icons/spinner.svg" data-iommi-extended-file-thumb-height="100" data-iommi-extended-file-thumb-width="100" data-iommi-extended-file-with-thumbs="">
                     <label for="id_file">File</label>
@@ -2203,6 +2204,7 @@ def test_dropfile_rendering():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1>Create attachment model</h1>
                 <div class="file_field" data-iommi-extended-file-field="" data-iommi-extended-file-loading-icon="/static/images/iommi-icons/spinner.svg" data-iommi-extended-file-thumb-height="100" data-iommi-extended-file-thumb-width="100" data-iommi-extended-file-with-thumbs="">
                     <label for="id_file">File</label>
@@ -2248,6 +2250,7 @@ def test_dropimage_rendering():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1>Create attachment model</h1>
                 <div class="file_field" data-iommi-extended-file-field="" data-iommi-extended-file-loading-icon="/static/images/iommi-icons/spinner.svg" data-iommi-extended-file-thumb-height="100" data-iommi-extended-file-thumb-width="100" data-iommi-extended-file-with-thumbs="">
                     <label for="id_file">File</label>
@@ -2326,6 +2329,7 @@ def test_dropfile_crud():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1>Edit attachment model</h1>
                 <div class="file_field" data-iommi-extended-file-field="" data-iommi-extended-file-loading-icon="/static/images/iommi-icons/spinner.svg" data-iommi-extended-file-thumb-height="100" data-iommi-extended-file-thumb-width="100" data-iommi-extended-file-with-thumbs="">
                     <label for="id_file">File</label>
@@ -2652,6 +2656,7 @@ def test_render_with_action():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <div>
                     <label for="id_bar"> Bar </label>
                     <input id="id_bar" name="bar" type="text" value="">
@@ -3735,6 +3740,7 @@ def test_create_or_edit_object_validate_unique():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1> Create baz </h1>
                 <div>
                     <label for="id_a"> A </label>
@@ -3776,6 +3782,7 @@ def test_create_or_edit_object_validate_unique():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1> Edit baz </h1>
                 <div>
                     <label for="id_a"> A </label>
@@ -3972,6 +3979,7 @@ def test_create_or_edit_object_full_template_1():
                 </head>
                 <body>
                     <form action="" enctype="multipart/form-data" method="post">
+                        <input name="_iommi_default_action" type="hidden" value="-submit"/>
                         <h1> Create foo </h1>
                         <div>
                             <label for="id_foo"> Foo </label>
@@ -4008,6 +4016,7 @@ def test_create_or_edit_object_full_template_2():
         # language=HTML
         expected_html="""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1> Delete foo </h1>
                 <div>
                     <label for="id_foo">Foo</label>
@@ -4043,6 +4052,7 @@ def test_delete_form_default_text():
         # language=HTML
         expected_html=f"""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <h1> Delete foo </h1>
                 <p> Are you sure you want to delete the foo "Foo object ({foo.pk})"?</p>
                 <div class="links">
@@ -4449,6 +4459,125 @@ def test_action_callbacks_should_be_lazy():
         )
     )
     assert form.bind(request=req('post', **{'-foo': ''})).render_to_response().content == b'{}'
+
+
+def _default_action_data(part):
+    html = part.bind(request=req('get')).render_to_response().content.decode()
+    return re.findall(r'name="_iommi_default_action" value="([^"]*)"', html)
+
+
+def test_default_action_is_rendered():
+    def handler(**_):
+        pass  # pragma: no cover
+
+    assert _default_action_data(Form(actions__submit__post_handler=handler)) == ['-submit']
+    assert _default_action_data(Form(actions__save=Action.submit(post_handler=handler))) == ['-save']
+    assert _default_action_data(Form(actions__link=Action())) == []
+
+    # submit wins, even if it's not first
+    form = Form(actions__delete=Action.delete(post_handler=handler), actions__submit__post_handler=handler)
+    assert _default_action_data(form) == ['-submit']
+
+    # An action that isn't included can't be the default
+    form = Form(
+        actions__submit=dict(post_handler=handler, include=False), actions__save=Action.submit(post_handler=handler)
+    )
+    assert _default_action_data(form) == ['-save']
+
+    # Only the outermost form renders it
+    form = Form(
+        fields__child=Form(fields__a=Field(), actions__submit__post_handler=handler),
+        actions__submit__post_handler=handler,
+    )
+    assert _default_action_data(form) == ['-submit']
+
+    # The URL can't inject a default action
+    form = Form(actions__submit__post_handler=handler).bind(request=req('get', _iommi_default_action='-evil'))
+    assert 'evil' not in form.__html__()
+
+
+def test_default_action_validates_like_a_button():
+    def post_validation(form, **_):
+        form.add_error('global')
+
+    def handler(form, **_):
+        return dict(target=form.actions.submit.is_target(), valid=form.is_valid(), errors=len(form.get_errors()))
+
+    form = Form(
+        fields__a=Field(),
+        fields__b=Field.boolean(initial=True),
+        post_validation=post_validation,
+        actions__submit__post_handler=handler,
+    )
+    results = []
+    for data in [{'-submit': ''}, {'_iommi_default_action': '-submit'}]:
+        bound = form.bind(request=req('post', **data))
+        assert bound.mode is FULL_FORM_FROM_REQUEST
+        assert bound.fields.b.value is False
+        results.append((bound.get_errors(), json.loads(bound.render_to_response().content)))
+
+    assert results[0] == results[1]
+    assert results[0] == (
+        {'global': {'global'}, 'fields': {'a': {'This field is required'}}},
+        dict(target=True, valid=False, errors=2),
+    )
+
+
+@pytest.mark.django_db
+def test_default_action_change_password_requires_current_password():
+    from django.contrib.auth.models import User
+
+    from iommi.views import ChangePasswordForm
+
+    user = User.objects.create_user('foo', password='old')
+    new = 'N3w-pass-phrase!'
+    request = req('post', new_password=new, confirm_password=new, _iommi_default_action='-submit')
+    request.user = user
+    form = ChangePasswordForm().bind(request=request)
+    form.render_to_response()
+
+    assert form.get_errors() == {'fields': {'current_password': {'This field is required'}}}
+    user.refresh_from_db()
+    assert user.check_password('old')
+
+
+def test_default_action_button_wins():
+    form = Form(
+        actions__submit__post_handler=lambda **_: 'submit',
+        actions__other=Action.submit(post_handler=lambda **_: 'other'),
+    )
+    request = req('post', **{'-other': '', '_iommi_default_action': '-submit'})
+    assert form.bind(request=request).render_to_response().content == b'"other"'
+
+
+def test_default_action_on_page():
+    from iommi import Table
+
+    class MyPage(Page):
+        table = Table(auto__model=TFoo, rows=[])
+        a = Form(fields__x=Field(), actions__submit__post_handler=lambda form, **_: ['a', form.is_valid()])
+        b = Form(fields__y=Field(), actions__submit__post_handler=lambda form, **_: ['b', form.is_valid()])
+
+    markers = _default_action_data(MyPage())
+    assert len(set(markers)) == 2
+
+    responses = [
+        json.loads(
+            MyPage()
+            .bind(request=req('post', x='1', y='1', _iommi_default_action=marker))
+            .render_to_response()
+            .content
+        )
+        for marker in markers
+    ]
+    assert responses == [['a', True], ['b', True]]
+
+
+@pytest.mark.parametrize('data', [{}, {'_iommi_default_action': ''}, {'_iommi_default_action': '/submit'}])
+def test_post_without_usable_default_action(data):
+    form = Form(actions__submit__post_handler=lambda **_: None).bind(request=req('post', **data))
+    with pytest.raises(AssertionError, match='no dispatch command present'):
+        form.render_to_response()
 
 
 def test_form_template_override_bug():

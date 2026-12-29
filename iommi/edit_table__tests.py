@@ -1412,6 +1412,7 @@ def test_lazy_tbody_on_fail():
         # language=HTML
         expected_html=f"""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <div action="" enctype="multipart/form-data" method="post">
                     <h1>Edit artist</h1>
                     <div><label for="id_name">Name</label><input id="id_name" name="name" type="text" value=""><ul><li>This field is required</li></ul></div>
@@ -1462,6 +1463,7 @@ def test_lazy_tbody_on_fail():
         # language=HTML
         expected_html=f"""
             <form action="" enctype="multipart/form-data" method="post">
+                <input name="_iommi_default_action" type="hidden" value="-submit"/>
                 <div action="" enctype="multipart/form-data" method="post">
                     <h1>Edit artist</h1>
                     <div><label for="id_name">Name</label><input id="id_name" name="name" type="text" value="Dark Funeral"/></div>

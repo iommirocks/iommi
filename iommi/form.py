@@ -75,7 +75,11 @@ from iommi.datetime_parsing import (
 from iommi.declarative import declarative
 from iommi.declarative.dispatch import dispatch
 from iommi.declarative.namespace import EMPTY, Namespace, flatten, getattr_path, setattr_path, setdefaults_path
-from iommi.endpoint import DISPATCH_PREFIX
+from iommi.endpoint import (
+    DEFAULT_ACTION_FIELD,
+    DISPATCH_PREFIX,
+    post_dispatch_commands,
+)
 from iommi.error import Errors
 from iommi.evaluate import (
     evaluate,
@@ -2242,6 +2246,22 @@ class Form(Part, Tag):
         else:
             return "form"
 
+    @property
+    def default_action(self):
+        """The action that is used if the form is submitted without a button: `submit` if it has a post handler, otherwise the first action that has one."""
+        candidates = {name: action for name, action in items(self.actions) if action.post_handler is not None}
+        return candidates.get('submit') or next(iter(values(candidates)), None)
+
+    # property for jinja2 compatibility
+    @property
+    def render_default_action(self):
+        action = self.default_action
+        if action is None:
+            return ''
+        return format_html(
+            '<input type="hidden" name="{}" value="{}">', DEFAULT_ACTION_FIELD, action.own_target_marker()
+        )
+
     # property for jinja2 compatibility
     @property
     def render_actions(self):
@@ -2278,7 +2298,8 @@ class Form(Part, Tag):
     def is_target(self):
         self.iommi_path  # Make sure path tree is calculated top down.
         declared_members = object.__getattribute__(self.actions, '_declared_members')
-        this_form_is_target = any(f'-{action.iommi_path}' in self._request_data for action in values(declared_members))
+        commands = post_dispatch_commands(self._request_data)
+        this_form_is_target = any(f'-{action.iommi_path}' in commands for action in values(declared_members))
 
         if this_form_is_target:
             return True
@@ -2407,6 +2428,8 @@ class Form(Part, Tag):
         hidden_fields = []
         for k, v in items(self.get_request().GET):
             if k == 'next' and next_url:
+                continue
+            if k == DEFAULT_ACTION_FIELD:
                 continue
             if k not in own_field_paths and not k.startswith('-') and not k.startswith(DISPATCH_PREFIX):
                 hidden_fields.append(format_html('<input type="hidden" name="{}" value="{}">', k, v))

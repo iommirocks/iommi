@@ -1,4 +1,4 @@
-{{ form.iommi_open_tag }}{% if not form.is_nested_form and form.attrs.method == 'post' %}<input type="hidden" name="csrfmiddlewaretoken" value="{{csrf_token}}"/>{% endif %}
+{{ form.iommi_open_tag }}{% if not form.is_nested_form and form.attrs.method == 'post' %}<input type="hidden" name="csrfmiddlewaretoken" value="{{csrf_token}}"/>{{ form.render_default_action }}{% endif %}
 
     {{ form.h_tag }}
 

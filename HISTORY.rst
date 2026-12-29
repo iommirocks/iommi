@@ -1,6 +1,12 @@
 Changelog
 ---------
 
+Unreleased
+~~~~~~~~~~
+
+* Forms can be submitted without a button, for example with `form.requestSubmit()` in javascript, which some password managers do. Forms now render a hidden field with the default action: `submit` if it has a post handler, otherwise the first action that has one. (#710)
+
+
 7.39.0 (2026-12-29)
 ~~~~~~~~~~~~~~~~~~~
 
