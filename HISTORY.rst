@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ~~~~~~~~~~
 
+* Security fix: a POST that used the long path of an action (`-actions/submit` instead of `-submit`) called the post handler without fully validating the form. Missing required fields were accepted, and `post_validation` was not called. For example `ChangePasswordForm` could be submitted without the current password.
+
 * Forms can be submitted without a button, for example with `form.requestSubmit()` in javascript, which some password managers do. Forms now render a hidden field with the default action: `submit` if it has a post handler, otherwise the first action that has one. (#710)
 
 

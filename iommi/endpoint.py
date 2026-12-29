@@ -142,6 +142,17 @@ def post_dispatch_commands(data):
     return commands
 
 
+def is_post_target(*, node, path, commands):
+    """
+    Is the part with the (short) path `path` the target of the post dispatch commands? `node` is any part in the same tree.
+
+    This must match all paths that `find_target` accepts, both short and long. Otherwise a post handler can be called on a form
+    that doesn't know that it's the target, and so hasn't been fully validated.
+    """
+    paths = {path, get_long_path_by_path(node).get(path, path)}
+    return any(POST_DISPATCH_PREFIX + p in commands for p in paths)
+
+
 def perform_post_dispatch(*, root, path, value):
     assert root._is_bound
     assert path[0] in ('/', '-')

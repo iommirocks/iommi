@@ -14,7 +14,10 @@ from iommi.base import (
     values,
 )
 from iommi.declarative.namespace import EMPTY
-from iommi.endpoint import post_dispatch_commands
+from iommi.endpoint import (
+    is_post_target,
+    post_dispatch_commands,
+)
 from iommi.fragment import (
     Fragment,
     Tag,
@@ -156,7 +159,8 @@ class Action(Fragment):
         return f'-{self.iommi_path}'
 
     def is_target(self):
-        return self.own_target_marker() in post_dispatch_commands(self.iommi_parent().iommi_parent()._request_data)
+        commands = post_dispatch_commands(self.iommi_parent().iommi_parent()._request_data)
+        return is_post_target(node=self, path=self.iommi_path, commands=commands)
 
     @classmethod
     @with_defaults(

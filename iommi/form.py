@@ -78,6 +78,7 @@ from iommi.declarative.namespace import EMPTY, Namespace, flatten, getattr_path,
 from iommi.endpoint import (
     DEFAULT_ACTION_FIELD,
     DISPATCH_PREFIX,
+    is_post_target,
     post_dispatch_commands,
 )
 from iommi.error import Errors
@@ -2299,7 +2300,9 @@ class Form(Part, Tag):
         self.iommi_path  # Make sure path tree is calculated top down.
         declared_members = object.__getattribute__(self.actions, '_declared_members')
         commands = post_dispatch_commands(self._request_data)
-        this_form_is_target = any(f'-{action.iommi_path}' in commands for action in values(declared_members))
+        this_form_is_target = any(
+            is_post_target(node=self, path=action.iommi_path, commands=commands) for action in values(declared_members)
+        )
 
         if this_form_is_target:
             return True

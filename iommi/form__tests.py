@@ -4524,14 +4524,23 @@ def test_default_action_validates_like_a_button():
 
 
 @pytest.mark.django_db
-def test_default_action_change_password_requires_current_password():
+@pytest.mark.parametrize(
+    'command',
+    [
+        {'-submit': ''},
+        {'-actions/submit': ''},
+        {'_iommi_default_action': '-submit'},
+        {'_iommi_default_action': '-actions/submit'},
+    ],
+)
+def test_change_password_requires_current_password(command):
     from django.contrib.auth.models import User
 
     from iommi.views import ChangePasswordForm
 
     user = User.objects.create_user('foo', password='old')
     new = 'N3w-pass-phrase!'
-    request = req('post', new_password=new, confirm_password=new, _iommi_default_action='-submit')
+    request = req('post', new_password=new, confirm_password=new, **command)
     request.user = user
     form = ChangePasswordForm().bind(request=request)
     form.render_to_response()
@@ -4539,6 +4548,21 @@ def test_default_action_change_password_requires_current_password():
     assert form.get_errors() == {'fields': {'current_password': {'This field is required'}}}
     user.refresh_from_db()
     assert user.check_password('old')
+
+
+def test_long_path_target_on_page():
+    class MyPage(Page):
+        a = Form(fields__x=Field(), actions__submit__post_handler=lambda **_: None)
+        b = Form(
+            fields__child=Form(fields__y=Field()),
+            actions__submit__post_handler=lambda form, **_: [form.actions.submit.is_target(), form.is_valid()],
+        )
+
+    page = MyPage().bind(request=req('post', **{'-parts/b/actions/submit': ''}))
+    assert not page.parts.a.is_target()
+    assert page.parts.b.is_target()
+    assert page.parts.b.nested_forms.child.mode is FULL_FORM_FROM_REQUEST
+    assert json.loads(page.render_to_response().content) == [True, False]
 
 
 def test_default_action_button_wins():
