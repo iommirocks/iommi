@@ -170,4 +170,4 @@ release: clean-build release-check
 	(cd iommi && uv run django-admin compilemessages)
 	uv build
 	rust/build_wheels.sh
-	uv publish
+	uv publish --publish-url https://upload.pypi.org/legacy/

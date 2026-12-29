@@ -87,6 +87,11 @@ module-name = "iommi._rust"
 # Like the pure python wheel: setuptools only takes the package data that is listed above
 exclude = ["iommi/snapshots/**/*"]
 
+# `uv build` only builds the sdist and the pure python wheel, so `uv build` followed by `uv publish` would release without
+# the native wheels. This makes a plain `uv publish` fail. `make release` builds everything and has the real url.
+[tool.uv]
+publish-url = "https://use-make-release-instead.invalid/"
+
 [tool.ruff]
 exclude = [
     "docs",
