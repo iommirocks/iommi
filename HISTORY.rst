@@ -1,6 +1,22 @@
 Changelog
 ---------
 
+7.39.0 (2026-12-29)
+~~~~~~~~~~~~~~~~~~~
+
+* Experimental: native implementations, written in Rust, of some of the hottest functions in iommi. In iommi's own benchmarks requests are 8% to 29% faster with it. It is off by default, turn it on with `IOMMI_EXPERIMENTAL_RUST = True` in your settings. The native extension is included in the wheels for Linux, macOS and Windows; on other platforms the Python implementations are used. See the production use docs.
+
+* Fixed: memory leak when rendering form errors. Every render created a class that was never freed.
+
+* Fixed: saving a paginated reorderable `EditTable` could give rows on other pages the same sort value as the rows that were saved. The conflicting rows are now moved to after the saved ones. (Thanks lyn1!)
+
+* Fixed: a page parameter that isn't a number, like `?page=abc`, crashed the table. It is now ignored.
+
+* Performance: the grammar of the advanced query language is built once per thread instead of for every parsed query
+
+* Performance: less overhead per request when creating components, checking `IOMMI_DEBUG`, and tracing worst offenders
+
+
 7.38.0 (2026-11-28)
 ~~~~~~~~~~~~~~~~~~~
 
