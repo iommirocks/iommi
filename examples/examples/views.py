@@ -83,12 +83,13 @@ class AlbumTable(Table):
 
 
 def album_card_table(*, table_class=Table, **kwargs):
+    # The file names of the album art don't have the `:` of the album name, because Windows doesn't allow it
     return table_class.div(
         auto__model=Album,
         row__template=Template(
             """
             <div class="card" style="width: 15rem; display: inline-block;" {{ cells.attrs }}>
-                <img class="card-img-top" src="/static/album_art/{{ row.artist }}/{{ row.name|urlencode }}.jpg">
+                <img class="card-img-top" src="/static/album_art/{{ row.artist }}/{{ row.name|cut:":"|urlencode }}.jpg">
                 <div class="card-body text-center">
                     <h5>{{ cells.name }}</h5>
                     <p class="card-text">

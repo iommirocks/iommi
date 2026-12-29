@@ -1,3 +1,6 @@
+from pathlib import Path
+from urllib.parse import unquote
+
 import pytest
 from bs4 import BeautifulSoup
 from django.test import RequestFactory
@@ -254,3 +257,24 @@ def test_admin_delete_renders_model_with_registered_related_factory(album, staff
         .render_to_response()
     )
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_album_art_file_names():
+    from examples.models import Album, Artist
+    from examples.views import album_card_table
+
+    static = Path(__file__).parent / 'static'
+    # Windows can't check out files with these characters in the name
+    assert [x.name for x in static.rglob('*') if set(x.name) & set('<>:"|?*\\')] == []
+
+    for artist, name in [
+        ('Dio', 'At Donington UK: Live 1983 & 1987'),
+        ('Ozzy Osbourne', 'King Biscuit Flower Hour [Airdate: August 24, 1986]'),
+    ]:
+        album, _ = Album.objects.get_or_create(
+            name=name, artist=Artist.objects.get_or_create(name=artist)[0], defaults=dict(year=1986)
+        )
+        html = album_card_table(rows=Album.objects.filter(pk=album.pk)).bind(request=req('get')).__html__()
+        src = BeautifulSoup(html, 'html.parser').select_one('img')['src']
+        assert (static / unquote(src).removeprefix('/static/')).is_file(), src
