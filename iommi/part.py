@@ -32,6 +32,7 @@ from iommi.endpoint import (
     DISPATCH_PATH_SEPARATOR,
     Endpoint,
     InvalidEndpointPathException,
+    find_target,
     perform_ajax_dispatch,
     perform_post_dispatch,
 )
@@ -41,7 +42,10 @@ from iommi.member import (
 )
 from iommi.shortcut import with_defaults
 from iommi.style import get_style_object
-from iommi.traversable import Traversable
+from iommi.traversable import (
+    Traversable,
+    get_long_path_by_path,
+)
 
 from ._web_compat import get_template_types
 from .refinable import (
@@ -148,6 +152,12 @@ class Part(Traversable):
             dispatcher = perform_post_dispatch
             dispatch_error = 'Invalid post path'
             dispatch_commands = {key: value for key, value in items(req_data) if key.startswith(dispatch_prefix)}
+            if not dispatch_commands:
+                for short_path in get_long_path_by_path(self):
+                    target = find_target(path='/' + short_path, root=self)
+                    if getattr(target, 'post_handler', None) is not None:
+                        dispatch_commands = {dispatch_prefix + short_path: ''}
+                        break
 
         else:  # pragma: no cover
             assert False  # This has already been checked in request_data()

@@ -4451,6 +4451,21 @@ def test_action_callbacks_should_be_lazy():
     assert form.bind(request=req('post', **{'-foo': ''})).render_to_response().content == b'{}'
 
 
+def test_post_without_dispatch_command_uses_first_post_handler():
+    form = Form(
+        actions__save=Action(post_handler=lambda **_: dict(handled='save')),
+    ).bind(request=req('post'))
+
+    assert form.render_to_response().content == b'{"handled": "save"}'
+
+    page = Page().bind(request=req('post'))
+
+    with pytest.raises(AssertionError) as e:
+        page.render_to_response()
+
+    assert str(e.value) == 'This request was a POST, but there was no dispatch command present.'
+
+
 def test_form_template_override_bug():
     class MyForm(Form):
         @classmethod
