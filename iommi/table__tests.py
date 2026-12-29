@@ -3508,6 +3508,12 @@ def test_paginator_clamping():
     assert t.bind(request=req('get', page='11')).paginator.page == 10
 
 
+@pytest.mark.parametrize('page', ['', 'abc', '1.5'])
+def test_paginator_ignores_a_page_that_is_not_a_number(page):
+    t = Table(page_size=1, rows=list(range(10)))
+    assert t.bind(request=req('get', page=page)).paginator.page == 1
+
+
 @pytest.mark.django_db
 def test_reinvoke():
     class MyTable(Table):

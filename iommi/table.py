@@ -1755,8 +1755,16 @@ class Paginator(Traversable, Tag):
             else:
                 self.number_of_pages = evaluate_strict(self.number_of_pages, **evaluate_parameters)
 
-        page = request.GET.get(self.iommi_path) if request else None
-        page = evaluate_strict(self.page, **evaluate_parameters) if page is None else int(page)
+        page = None
+        if request:
+            page_str = request.GET.get(self.iommi_path)
+            if page_str is not None:
+                try:
+                    page = int(page_str)
+                except ValueError:
+                    pass
+        if page is None:
+            page = evaluate_strict(self.page, **evaluate_parameters)
         self.page = page
 
         if self.number_of_pages is not None and self.page > self.number_of_pages:
