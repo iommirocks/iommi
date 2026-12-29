@@ -1,3 +1,4 @@
 # The source of the native extension iommi._rust
+include build_backend/iommi_build.py
 include rust/Cargo.toml rust/Cargo.lock rust/build.rs rust/build.py rust/build_wheels.sh rust/check_wheels.py
 recursive-include rust/src *.rs

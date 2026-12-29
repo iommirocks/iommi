@@ -129,7 +129,6 @@ rust:
 .PHONY: dist
 dist: clean-build clean-pyc
 	uv build
-	rust/build_wheels.sh
 	ls -l dist
 
 .PHONY: venv
@@ -169,5 +168,4 @@ release-check:
 release: clean-build release-check
 	(cd iommi && uv run django-admin compilemessages)
 	uv build
-	rust/build_wheels.sh
-	uv publish --publish-url https://upload.pypi.org/legacy/
+	uv publish

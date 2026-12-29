@@ -2,8 +2,8 @@
 # Build the wheels that have the native extension iommi._rust into dist/, for macOS, Linux and Windows.
 # All of them are cross compiled on a Mac. It needs rustup, uv and zig (brew install zig).
 #
-# Run it after `uv build`: the pure python wheel is what the other platforms get, and the wheels are
-# checked against it.
+# `uv build` runs this, see build_backend/iommi_build.py. It then checks the wheels against the pure python
+# wheel, which is what the other platforms get.
 #
 #     rust/build_wheels.sh [directory, dist by default]
 set -e
@@ -27,5 +27,3 @@ done
 for target in $other; do
     maturin build --release --locked --target "$target" --zig --out "$dist"
 done
-
-uv run python rust/check_wheels.py "$dist"

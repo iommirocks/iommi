@@ -14,10 +14,8 @@ jobs:
     - uses: astral-sh/setup-uv@v5
     - name: Install zig
       run: brew install zig
-    - name: Build the sdist and the pure python wheel
+    - name: Build the sdist, the pure python wheel, and the wheels with the native extension
       run: uv build
-    - name: Build the wheels with the native extension
-      run: rust/build_wheels.sh
     - uses: actions/upload-artifact@v4
       with:
         name: dist

@@ -63,7 +63,9 @@ Changelog = "https://docs.iommi.rocks/history.html"
 
 [build-system]
 requires = ["setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
+# setuptools, but `uv build` also builds the wheels with the native extension
+build-backend = "iommi_build"
+backend-path = ["build_backend"]
 
 [tool.setuptools]
 include-package-data = true
@@ -86,11 +88,6 @@ manifest-path = "rust/Cargo.toml"
 module-name = "iommi._rust"
 # Like the pure python wheel: setuptools only takes the package data that is listed above
 exclude = ["iommi/snapshots/**/*"]
-
-# `uv build` only builds the sdist and the pure python wheel, so `uv build` followed by `uv publish` would release without
-# the native wheels. This makes a plain `uv publish` fail. `make release` builds everything and has the real url.
-[tool.uv]
-publish-url = "https://use-make-release-instead.invalid/"
 
 [tool.ruff]
 exclude = [
