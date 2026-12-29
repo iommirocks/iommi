@@ -1,8 +1,8 @@
 Changelog
 ---------
 
-Unreleased
-~~~~~~~~~~
+7.39.1 (2026-12-29)
+~~~~~~~~~~~~~~~~~~~
 
 * Security fix: a POST that used the long path of an action (`-actions/submit` instead of `-submit`) called the post handler without fully validating the form. Missing required fields were accepted, and `post_validation` was not called. For example `ChangePasswordForm` could be submitted without the current password.
 
