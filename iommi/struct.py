@@ -1,3 +1,9 @@
+from iommi.rust import (
+    accelerate,
+    native,
+)
+
+
 class Struct(dict):
     """
     Struct is a dict that can be accessed like an object. It also has a predictable repr so it can be used in tests for example.
@@ -129,3 +135,8 @@ def merged(*dicts, **kwargs):
     result.update(kwargs)
     struct_type = type(dicts[0])
     return struct_type(**result)
+
+
+if native is not None:
+    native.init_struct(Struct)
+accelerate(globals(), 'merged')

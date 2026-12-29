@@ -79,6 +79,14 @@ iommi = [
     "locale/*/LC_MESSAGES/*.po",
 ]
 
+# setuptools builds the sdist and the pure python wheel, so an install from source never needs a Rust toolchain.
+# maturin builds the wheels that also have the native extension iommi._rust, see rust/build_wheels.sh.
+[tool.maturin]
+manifest-path = "rust/Cargo.toml"
+module-name = "iommi._rust"
+# Like the pure python wheel: setuptools only takes the package data that is listed above
+exclude = ["iommi/snapshots/**/*"]
+
 [tool.ruff]
 exclude = [
     "docs",

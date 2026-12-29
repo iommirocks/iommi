@@ -8,7 +8,8 @@ help:
 	@echo "benchmark - run the benchmarks, pass options with ARGS=\"--against master\""
 	@echo "docs - generate Sphinx HTML documentation, including API docs"
 	@echo "homepage - regenerate the code examples in homepage/index.html"
-	@echo "dist - package"
+	@echo "rust - build the native extension for IOMMI_EXPERIMENTAL_RUST into the source tree"
+	@echo "dist - package: sdist, pure python wheel, and wheels with the native extension"
 	@echo "tag - set a tag with the current version number"
 	@echo "release-check - check release tag"
 
@@ -121,9 +122,14 @@ test-docs:
 homepage:
 	uv run python -m iommi.homepage
 
+.PHONY: rust
+rust:
+	uv run python rust/build.py
+
 .PHONY: dist
 dist: clean-build clean-pyc
 	uv build
+	rust/build_wheels.sh
 	ls -l dist
 
 .PHONY: venv
@@ -163,4 +169,5 @@ release-check:
 release: clean-build release-check
 	(cd iommi && uv run django-admin compilemessages)
 	uv build
+	rust/build_wheels.sh
 	uv publish

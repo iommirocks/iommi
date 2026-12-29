@@ -54,6 +54,7 @@ from tests.helpers import (
     Basket,
     Box,
     Fruit,
+    python_implementations_only,
     req,
     verify_html,
 )
@@ -512,6 +513,7 @@ def test_invoke_callback_transparent_type_error():
     assert str(e.value) == 'not modified'
 
 
+@python_implementations_only
 @mock.patch('iommi.evaluate.evaluate_strict')
 def test_only_evaluate_callbacks(mock_evaluate_strict):
     counter = itertools.count()

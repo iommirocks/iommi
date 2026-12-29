@@ -234,3 +234,7 @@ mutants/
 /.idea/MypyPlugin.xml
 .iommi_lsp-graph.json
 .turbokod
+
+# The native extension, built by rust/build.py
+rust/target/
+*.pyd

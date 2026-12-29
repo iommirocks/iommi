@@ -12,6 +12,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `make test-docs` - Build the docs with sphinx, which validates them
 - `make coverage` - Run tests with coverage report
 - `make test-all` or `python run_tests.py --all` - Run tests across the full Python/Django version matrix
+- `make rust` - Build the native extension `iommi/_rust.*` from `rust/` (needs a Rust toolchain). It is only used when `settings.IOMMI_EXPERIMENTAL_RUST` is on, see `iommi/rust.py`
+- `IOMMI_EXPERIMENTAL_RUST=1 uv run pytest` - Run the tests with the native extension. Changes to the functions it replaces must pass both with and without it
 
 ### Code Quality
 - `make lint` or `make ruff` - Run linting with ruff

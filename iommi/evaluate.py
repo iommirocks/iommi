@@ -9,6 +9,10 @@ from iommi.declarative.namespace import (
     Namespace,
     func_from_namespace,
 )
+from iommi.rust import (
+    accelerate,
+    native,
+)
 
 _matches_cache = {}
 _use_cache = True
@@ -184,3 +188,29 @@ def evaluate_as_needed_recursively(d, kwargs, ignore=()):
 
 def has_catch_all_kwargs(callback):
     return get_signature(callback).endswith('|*')
+
+
+if native is not None:
+    # The native functions handle the common cases, and call these for the rest
+    native.init_evaluate(
+        evaluate=evaluate,
+        evaluate_strict=evaluate_strict,
+        evaluate_member=evaluate_member,
+        evaluate_members=evaluate_members,
+        evaluate_as_needed=evaluate_as_needed,
+        evaluate_as_needed_recursively=evaluate_as_needed_recursively,
+        get_signature=get_signature,
+        matches=matches,
+    )
+accelerate(
+    globals(),
+    'evaluate',
+    'evaluate_strict',
+    'evaluate_member',
+    'evaluate_members',
+    'evaluate_as_needed',
+    'evaluate_as_needed_recursively',
+    'is_callable',
+    'signature_from_kwargs',
+    'get_signature',
+)

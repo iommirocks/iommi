@@ -4,6 +4,8 @@ from django.utils.encoding import force_str
 from django.utils.functional import keep_lazy_text
 from django.utils.safestring import SafeText
 
+from iommi.rust import accelerate
+
 NOT_BOUND_MESSAGE = (
     'This object is not bound. You need to call `.bind(request=request)` before you can call this function.'
 )
@@ -97,3 +99,6 @@ def get_wrapped_view(view):
         view = view.__wrapped__
 
     return view
+
+
+accelerate(globals(), 'items', 'keys', 'values')

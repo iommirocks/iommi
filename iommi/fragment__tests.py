@@ -20,6 +20,7 @@ from iommi.fragment import (
 )
 from iommi.struct import Struct
 from tests.helpers import (
+    python_implementations_only,
     req,
     verify_part_html,
 )
@@ -344,6 +345,7 @@ def test_build_and_bind_h_tag():
     assert form.h_tag.__html__() == '<div>hello</div>'
 
 
+@python_implementations_only
 @mock.patch('iommi.evaluate.evaluate_strict')
 def test_only_evaluate_callbacks(mock_evaluate_strict):
     counter = itertools.count()

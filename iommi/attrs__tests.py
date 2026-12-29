@@ -12,6 +12,7 @@ from iommi.attrs import (
 from iommi.declarative.namespace import Namespace
 from iommi.evaluate import evaluate_strict
 from iommi.struct import Struct
+from tests.helpers import python_implementations_only
 
 
 def render_attrs_test(attrs):
@@ -351,6 +352,7 @@ def test_error_message_for_str_in_class():
     assert str(e.value).startswith('CSS classes')
 
 
+@python_implementations_only
 @mock.patch('iommi.evaluate.evaluate_strict')
 def test_only_evaluate_callbacks(mock_evaluate_strict):
     counter = itertools.count()

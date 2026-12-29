@@ -17,3 +17,22 @@ jobs:
       run: uv sync --dev -p ${{ matrix.python-version }}
     - name: Run tests
       run: uv run python run_tests.py --python=${{ matrix.python-version }} --django=${{ matrix.django-version }}
+
+  rust:
+    # The same tests with the native extension, see iommi/rust.py
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.12', '3.15']
+    env:
+      IOMMI_EXPERIMENTAL_RUST: '1'
+
+    steps:
+    - uses: actions/checkout@v4
+    - uses: astral-sh/setup-uv@v5
+    - name: Install dependencies
+      run: uv sync --dev -p ${{ matrix.python-version }}
+    - name: Build the native extension
+      run: uv run python rust/build.py
+    - name: Run tests
+      run: uv run python run_tests.py --python=${{ matrix.python-version }}

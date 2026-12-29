@@ -24,6 +24,7 @@ from iommi.part import (
 )
 from tests.helpers import (
     prettify,
+    python_implementations_only,
     req,
     user_req,
     verify_html,
@@ -311,6 +312,7 @@ def test_custom_h_tag():
     )
 
 
+@python_implementations_only
 @mock.patch('iommi.evaluate.evaluate_strict')
 def test_only_evaluate_callbacks(mock_evaluate_strict):
     counter = itertools.count()

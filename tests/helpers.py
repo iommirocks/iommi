@@ -1,5 +1,6 @@
 import re
 
+import pytest
 from django.test import RequestFactory
 
 from iommi import (
@@ -17,6 +18,7 @@ from iommi.refinable import (
     Refinable,
     RefinableMembers,
 )
+from iommi.rust import native
 from iommi.test_helpers import (  # noqa: F401  -- re-exported for backwards compatibility
     do_post,
     extract_form_data,
@@ -27,6 +29,11 @@ from iommi.test_helpers import (  # noqa: F401  -- re-exported for backwards com
 )
 from iommi.traversable import (
     Traversable,
+)
+
+# For tests that mock the Python implementations: with IOMMI_EXPERIMENTAL_RUST they aren't what runs
+python_implementations_only = pytest.mark.skipif(
+    native is not None, reason='IOMMI_EXPERIMENTAL_RUST is on, so the native implementations are used'
 )
 
 

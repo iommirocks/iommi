@@ -2,6 +2,7 @@ from django.apps import AppConfig
 
 from iommi.code_finder import setup_code_finder
 from iommi.from_model import register_search_fields
+from iommi.rust import check_setting
 from iommi.style_bootstrap_docs import bootstrap_docs
 
 
@@ -11,6 +12,8 @@ class IommiConfig(AppConfig):
     default = True
 
     def ready(self):
+        check_setting()
+
         from django.contrib.auth.models import (
             Permission,
             User,

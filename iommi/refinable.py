@@ -14,6 +14,7 @@ from iommi.declarative.with_meta import (
     get_meta_flat,
 )
 from iommi.evaluate import get_signature
+from iommi.rust import accelerate
 
 
 def prefixes(path):
@@ -61,6 +62,9 @@ def flatten_items(namespace, _prefix=''):
                 yield path, value
         else:
             yield path, value
+
+
+accelerate(globals(), 'flatten_items')
 
 
 class RefinableStack:

@@ -1,8 +1,13 @@
 # Production-like settings for the benchmarks: no DEBUG, no dev tool middleware, cached templates.
 
+import os
+
 SECRET_KEY = 'benchmarks'
 
 DEBUG = False
+
+# Benchmark the native extension: IOMMI_EXPERIMENTAL_RUST=1 make benchmark (build it first with rust/build.py)
+IOMMI_EXPERIMENTAL_RUST = os.environ.get('IOMMI_EXPERIMENTAL_RUST') == '1'
 
 ALLOWED_HOSTS = ['*']
 

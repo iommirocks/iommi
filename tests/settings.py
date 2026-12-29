@@ -44,6 +44,8 @@ USE_TZ = False
 LANGUAGE_CODE = 'en'
 
 IOMMI_DEFAULT_STYLE = 'test'
+# Run the tests with the native extension: IOMMI_EXPERIMENTAL_RUST=1 pytest (build it first with rust/build.py)
+IOMMI_EXPERIMENTAL_RUST = os.environ.get('IOMMI_EXPERIMENTAL_RUST') == '1'
 IOMMI_MAIN_MENU = 'tests.main_menu.main_menu'
 
 MIDDLEWARE = [

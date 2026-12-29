@@ -1,3 +1,7 @@
+from iommi.rust import (
+    accelerate,
+    native,
+)
 from iommi.struct import (
     Frozen,
     Struct,
@@ -244,3 +248,8 @@ def setattr_path(obj, path, value):
         o = getattr(o, name)
     setattr(o, path[-1], value)
     return obj
+
+
+if native is not None:
+    native.init_namespace(Namespace, EMPTY)
+accelerate(globals(), 'setdefaults_path')
