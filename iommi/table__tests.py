@@ -3127,6 +3127,19 @@ A,B,C,D,DANGER
 
 
 @pytest.mark.django_db
+def test_csv_download_filename_with_spaces():
+    t = Table(
+        auto__model=CSVExportTestModel,
+        columns__a__extra_evaluated__report_name='A',
+        extra_evaluated__report_name='Försäljning C++ 1/2',
+    ).bind(request=req('get', **{'/csv': ''}))
+    response = t.render_to_response()
+    assert response['Content-Disposition'] == (
+        "attachment; filename*=UTF-8''F%C3%B6rs%C3%A4ljning%20C%2B%2B%201%2F2.csv"
+    )
+
+
+@pytest.mark.django_db
 @override_settings(DEBUG=True)
 def test_csv_download_report_columns_all():
     CSVExportTestModel.objects.create(a=1, b='a', c=2.3)

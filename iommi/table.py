@@ -19,7 +19,7 @@ from math import ceil
 from typing import (
     Any,
 )
-from urllib.parse import quote_plus
+from urllib.parse import quote
 
 from django.core import signing
 from django.core.exceptions import (
@@ -2035,7 +2035,7 @@ def endpoint__csv(table, **_):
 
     # RFC 2183, RFC 2184
     response['Content-Disposition'] = smart_str(
-        "attachment; filename*=UTF-8''{value}".format(value=quote_plus(filename))
+        "attachment; filename*=UTF-8''{value}".format(value=quote(filename, safe=''))
     )
     response['Last-Modified'] = datetime.now(UTC).strftime('%a, %d %b %Y %H:%M:%S GMT')
     return response
