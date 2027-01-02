@@ -207,3 +207,38 @@ def test_how_do_i_use_a_custom_class_for_the_members_of_a_component(small_discog
     # @test
     assert MyForm2(auto__model=Album).bind(request=req('get'))
     # @end
+
+
+def test_call_target():
+    # language=rst
+    """
+    How do I choose a field shortcut by name?
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    `call_target` tells iommi which callable to use when creating a component
+    from configuration. The other settings become keyword arguments to that
+    callable. This form passes the `Field.integer` shortcut directly.
+    """
+
+    form = Form(
+        fields__quantity__call_target=Field.integer,
+        fields__quantity__display_name='How many?',
+    )
+
+    # language=rst
+    """
+    If you only know the shortcut name, use `call_target__attribute`. The
+    form looks up the shortcut on its field class, which defaults to `Field`.
+    """
+
+    form_by_name = Form(
+        fields__quantity__call_target__attribute='integer',
+        fields__quantity__display_name='How many?',
+    )
+
+    # @test
+    for example in (form, form_by_name):
+        field = example.bind(request=req('get', quantity='7')).fields.quantity
+        assert field.parsed_data == 7
+        assert field.display_name == 'How many?'
+    # @end
